@@ -1,0 +1,26 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Unzip the project
+        run: Expand-Archive (Get-ChildItem *wanderust*.zip | Select-Object -First 1) -DestinationPath unpacked
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install the Tauri command-line tool
+        run: cargo install tauri-cli --version "^2" --locked
+      - name: Build WanderUST
+        working-directory: unpacked/wanderust/src-tauri
+        run: cargo tauri build
+      - name: Save the installer
+        uses: actions/upload-artifact@v5
+        with:
+          name: WanderUST-installer
+          path: unpacked/wanderust/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
